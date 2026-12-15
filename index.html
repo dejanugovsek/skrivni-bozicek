@@ -76,20 +76,18 @@
                     <span>👥</span> 1. Dodaj udeležence
                 </h2>
                 
-                <form id="add-participant-form" class="flex flex-col sm:flex-row gap-3 mb-4">
-                    <input type="text" id="name-input" placeholder="Ime (npr. Ana)" required
+                <div class="flex flex-col sm:flex-row gap-3 mb-4">
+                    <input type="text" id="name-input" placeholder="Ime (npr. Ana)" autocomplete="off"
                         class="flex-1 bg-slate-900/90 border border-slate-600 rounded-xl px-4 py-2.5 text-white placeholder-slate-400 focus:outline-none focus:border-red-500">
-                    <input type="text" id="wish-input" placeholder="Želja / namig (neobvezno)"
+                    <input type="text" id="wish-input" placeholder="Želja / namig (neobvezno)" autocomplete="off"
                         class="flex-1 bg-slate-900/90 border border-slate-600 rounded-xl px-4 py-2.5 text-white placeholder-slate-400 focus:outline-none focus:border-red-500">
-                    <button type="submit" 
+                    <button type="button" id="add-btn"
                         class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-5 py-2.5 rounded-xl transition shadow-lg shadow-emerald-900/30 whitespace-nowrap">
                         + Dodaj
                     </button>
-                </form>
-
-                <div id="participants-list" class="space-y-2">
-                    <!-- Dinamični seznam -->
                 </div>
+
+                <div id="participants-list" class="space-y-2"></div>
                 
                 <div id="empty-state" class="text-center py-6 text-slate-400 text-sm border-2 border-dashed border-slate-700 rounded-xl">
                     Dodaj vsaj 3 osebe za začetek žreba.
@@ -116,7 +114,7 @@
 
             <!-- Gumb za žreb -->
             <div class="text-center">
-                <button id="draw-btn" disabled
+                <button type="button" id="draw-btn" disabled
                     class="w-full sm:w-auto bg-red-600 hover:bg-red-500 disabled:bg-slate-700 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold text-lg px-8 py-4 rounded-2xl transition shadow-xl shadow-red-900/30">
                     🎲 Izvedi žreb in ustvari povezave
                 </button>
@@ -130,8 +128,8 @@
                         <h2 class="text-xl font-bold text-emerald-400">✅ Žreb je uspel!</h2>
                         <p class="text-xs text-slate-300">Pošlji vsaki osebi samo njeno povezavo. Nihče ne vidi tujih rezultatov.</p>
                     </div>
-                    <button id="reset-draw-btn" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-slate-200">
-                        Nov žreb
+                    <button type="button" id="reset-draw-btn" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-slate-200">
+                        Skrij rezultate
                     </button>
                 </div>
 
@@ -140,7 +138,7 @@
 
         </main>
 
-        <!-- POGLED 2: OBDAROVANEC (KO ODRE POVEZAVO) -->
+        <!-- POGLED 2: OBDAROVANEC (KO ODPRE POVEZAVO) -->
         <main id="receiver-view" class="hidden">
             <div class="bg-slate-800/90 backdrop-blur-md border border-slate-700 rounded-3xl p-8 text-center shadow-2xl">
                 <p class="text-slate-400 text-sm uppercase tracking-wider font-semibold mb-1">Pozdravljen/a,</p>
@@ -156,7 +154,7 @@
                 </div>
 
                 <!-- Odprto darilo -->
-                <div id="gift-opened" class="hidden py-4 space-y-4 animate-fade-in">
+                <div id="gift-opened" class="hidden py-4 space-y-4">
                     <div class="text-5xl">🎉</div>
                     <p class="text-slate-300 text-base">Letos si Skrivni Božiček za:</p>
                     <div class="bg-gradient-to-r from-emerald-600/30 via-emerald-500/30 to-emerald-600/30 border border-emerald-400/50 rounded-2xl py-5 px-6">
@@ -172,7 +170,7 @@
                 </div>
 
                 <div class="mt-8 pt-6 border-t border-slate-700/80">
-                    <button id="create-own-btn" class="text-sm text-slate-300 hover:text-white underline underline-offset-4">
+                    <button type="button" id="create-own-btn" class="text-sm text-slate-300 hover:text-white underline underline-offset-4">
                         🎄 Želiš organizirati svoj Skrivni Božiček? Klikni tukaj
                     </button>
                 </div>
@@ -182,9 +180,9 @@
     </div>
 
     <script>
-        // Snežinke
-        function createSnow() {
-            const container = document.getElementById('snow-container');
+        document.addEventListener('DOMContentLoaded', () => {
+            // Snežinke
+            const snowContainer = document.getElementById('snow-container');
             const flakes = ['❄', '❅', '❆', '•'];
             for (let i = 0; i < 25; i++) {
                 const flake = document.createElement('div');
@@ -195,137 +193,332 @@
                 flake.style.opacity = Math.random() * 0.6 + 0.2;
                 flake.style.animationDuration = (Math.random() * 8 + 7) + 's';
                 flake.style.animationDelay = (Math.random() * 5) + 's';
-                container.appendChild(flake);
+                snowContainer.appendChild(flake);
             }
-        }
-        createSnow();
 
-        // Kodiranje in dekodiranje (UTF-8 varno za šumnike č, š, ž)
-        function encodePayload(obj) {
-            const json = JSON.stringify(obj);
-            const bytes = new TextEncoder().encode(json);
-            let bin = '';
-            bytes.forEach(b => bin += String.fromCharCode(b));
-            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-        }
-
-        function decodePayload(str) {
-            try {
-                let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
-                while (b64.length % 4) b64 += '=';
-                const bin = atob(b64);
-                const bytes = new Uint8Array(bin.length);
-                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                return JSON.parse(new TextDecoder().decode(bytes));
-            } catch (e) {
-                return null;
+            // Kodiranje in dekodiranje (UTF-8 varno za šumnike)
+            function encodePayload(obj) {
+                const json = JSON.stringify(obj);
+                const bytes = new TextEncoder().encode(json);
+                let bin = '';
+                bytes.forEach(b => bin += String.fromCharCode(b));
+                return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
             }
-        }
 
-        // Vedno vrne čisti osnovni URL trenutne strani (brez #hash in ?query parametrov)
-        function getCleanBaseUrl() {
-            return window.location.origin + window.location.pathname;
-        }
-
-        // Stanje aplikacije
-        let participants = [];
-        let exclusions = []; // [{giverId, receiverId}]
-
-        // Preveri, ali je uporabnik odprl povezavo z darilom
-        function checkHash() {
-            const hash = window.location.hash;
-            if (hash && hash.startsWith('#gift=')) {
-                const token = hash.slice(6);
-                const data = decodePayload(token);
-                if (data && data.g && data.r) {
-                    showReceiverView(data);
-                    return;
+            function decodePayload(str) {
+                try {
+                    let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+                    while (b64.length % 4) b64 += '=';
+                    const bin = atob(b64);
+                    const bytes = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                    return JSON.parse(new TextDecoder().decode(bytes));
+                } catch (e) {
+                    return null;
                 }
             }
-            showOrganizerView();
-        }
 
-        function showReceiverView(data) {
-            document.getElementById('organizer-view').classList.add('hidden');
-            document.getElementById('receiver-view').classList.remove('hidden');
-            document.getElementById('gift-closed').classList.remove('hidden');
-            document.getElementById('gift-opened').classList.add('hidden');
-
-            document.getElementById('rec-giver-name').textContent = data.g;
-            document.getElementById('rec-target-name').textContent = data.r;
-
-            const wishBox = document.getElementById('rec-wish-box');
-            if (data.w && data.w.trim() !== '') {
-                document.getElementById('rec-target-wish').textContent = data.w;
-                wishBox.classList.remove('hidden');
-            } else {
-                wishBox.classList.add('hidden');
+            function getCleanBaseUrl() {
+                return window.location.origin + window.location.pathname;
             }
-        }
 
-        function showOrganizerView() {
-            document.getElementById('receiver-view').classList.add('hidden');
-            document.getElementById('organizer-view').classList.remove('hidden');
-        }
+            let participants = [];
+            let exclusions = [];
 
-        // Odpiranje darila
-        document.getElementById('open-gift-btn').addEventListener('click', () => {
-            document.getElementById('gift-closed').classList.add('hidden');
-            document.getElementById('gift-opened').classList.remove('hidden');
-        });
+            const nameInput = document.getElementById('name-input');
+            const wishInput = document.getElementById('wish-input');
+            const addBtn = document.getElementById('add-btn');
+            const participantsList = document.getElementById('participants-list');
+            const emptyState = document.getElementById('empty-state');
+            const exclusionsCard = document.getElementById('exclusions-card');
+            const exclGiver = document.getElementById('excl-giver');
+            const exclReceiver = document.getElementById('excl-receiver');
+            const addExclBtn = document.getElementById('add-excl-btn');
+            const exclusionsList = document.getElementById('exclusions-list');
+            const drawBtn = document.getElementById('draw-btn');
+            const drawError = document.getElementById('draw-error');
+            const resultsCard = document.getElementById('results-card');
+            const linksContainer = document.getElementById('links-container');
 
-        // Gumb za nov žreb (očisti hash iz naslovne vrstice)
-        document.getElementById('create-own-btn').addEventListener('click', () => {
-            history.replaceState(null, '', getCleanBaseUrl());
-            showOrganizerView();
-        });
+            function checkHash() {
+                const hash = window.location.hash;
+                if (hash && hash.startsWith('#gift=')) {
+                    const token = hash.slice(6);
+                    const data = decodePayload(token);
+                    if (data && data.g && data.r) {
+                        document.getElementById('organizer-view').classList.add('hidden');
+                        document.getElementById('receiver-view').classList.remove('hidden');
+                        document.getElementById('gift-closed').classList.remove('hidden');
+                        document.getElementById('gift-opened').classList.add('hidden');
 
-        // Upravljanje udeležencev
-        const form = document.getElementById('add-participant-form');
-        const nameInput = document.getElementById('name-input');
-        const wishInput = document.getElementById('wish-input');
+                        document.getElementById('rec-giver-name').textContent = data.g;
+                        document.getElementById('rec-target-name').textContent = data.r;
 
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const name = nameInput.value.trim();
-            const wish = wishInput.value.trim();
-            if (!name) return;
+                        const wishBox = document.getElementById('rec-wish-box');
+                        if (data.w && data.w.trim() !== '') {
+                            document.getElementById('rec-target-wish').textContent = data.w;
+                            wishBox.classList.remove('hidden');
+                        } else {
+                            wishBox.classList.add('hidden');
+                        }
+                        return;
+                    }
+                }
+                document.getElementById('receiver-view').classList.add('hidden');
+                document.getElementById('organizer-view').classList.remove('hidden');
+            }
 
-            participants.push({
-                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-                name,
-                wish
+            document.getElementById('open-gift-btn').addEventListener('click', () => {
+                document.getElementById('gift-closed').classList.add('hidden');
+                document.getElementById('gift-opened').classList.remove('hidden');
             });
 
-            nameInput.value = '';
-            wishInput.value = '';
-            nameInput.focus();
-            renderUI();
-        });
+            document.getElementById('create-own-btn').addEventListener('click', () => {
+                history.replaceState(null, '', getCleanBaseUrl());
+                checkHash();
+            });
 
-        function removeParticipant(id) {
-            participants = participants.filter(p => p.id !== id);
-            exclusions = exclusions.filter(ex => ex.giverId !== id && ex.receiverId !== id);
-            document.getElementById('results-card').classList.add('hidden');
-            renderUI();
-        }
+            function addParticipant() {
+                const name = nameInput.value.trim();
+                const wish = wishInput.value.trim();
+                if (!name) {
+                    nameInput.focus();
+                    return;
+                }
 
-        // Izjeme
-        document.getElementById('add-excl-btn').addEventListener('click', () => {
-            const gId = document.getElementById('excl-giver').value;
-            const rId = document.getElementById('excl-receiver').value;
-            if (!gId || !rId || gId === rId) return;
+                participants.push({
+                    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                    name: name,
+                    wish: wish
+                });
 
-            const exists = exclusions.some(ex => ex.giverId === gId && ex.receiverId === rId);
-            if (!exists) {
-                exclusions.push({ giverId: gId, receiverId: rId });
-                renderExclusions();
+                nameInput.value = '';
+                wishInput.value = '';
+                nameInput.focus();
+                resultsCard.classList.add('hidden');
+                renderUI();
             }
+
+            addBtn.addEventListener('click', addParticipant);
+
+            [nameInput, wishInput].forEach(input => {
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addParticipant();
+                    }
+                });
+            });
+
+            addExclBtn.addEventListener('click', () => {
+                const gId = exclGiver.value;
+                const rId = exclReceiver.value;
+                if (!gId || !rId || gId === rId) return;
+
+                const exists = exclusions.some(ex => ex.giverId === gId && ex.receiverId === rId);
+                if (!exists) {
+                    exclusions.push({ giverId: gId, receiverId: rId });
+                    resultsCard.classList.add('hidden');
+                    renderExclusions();
+                }
+            });
+
+            function renderExclusions() {
+                exclusionsList.innerHTML = '';
+                exclusions.forEach((ex, idx) => {
+                    const g = participants.find(p => p.id === ex.giverId);
+                    const r = participants.find(p => p.id === ex.receiverId);
+                    if (!g || !r) return;
+
+                    const badge = document.createElement('span');
+                    badge.className = 'inline-flex items-center gap-1.5 bg-slate-900 border border-slate-600 text-xs text-slate-200 px-3 py-1.5 rounded-full';
+
+                    const text = document.createElement('span');
+                    text.textContent = `${g.name} ➔ ❌ ${r.name}`;
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'text-red-400 hover:text-red-300 font-bold ml-1';
+                    delBtn.textContent = '×';
+                    delBtn.addEventListener('click', () => {
+                        exclusions.splice(idx, 1);
+                        resultsCard.classList.add('hidden');
+                        renderExclusions();
+                    });
+
+                    badge.appendChild(text);
+                    badge.appendChild(delBtn);
+                    exclusionsList.appendChild(badge);
+                });
+            }
+
+            function renderUI() {
+                participantsList.innerHTML = '';
+
+                if (participants.length === 0) {
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                    participants.forEach((p, idx) => {
+                        const row = document.createElement('div');
+                        row.className = 'flex items-center justify-between bg-slate-900/70 border border-slate-700/80 px-4 py-2.5 rounded-xl';
+
+                        const info = document.createElement('div');
+                        const nameSpan = document.createElement('span');
+                        nameSpan.className = 'font-semibold text-white';
+                        nameSpan.textContent = `${idx + 1}. ${p.name}`;
+                        info.appendChild(nameSpan);
+
+                        if (p.wish) {
+                            const wishSpan = document.createElement('span');
+                            wishSpan.className = 'text-xs text-slate-400 ml-2';
+                            wishSpan.textContent = `(${p.wish})`;
+                            info.appendChild(wishSpan);
+                        }
+
+                        const removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'text-slate-400 hover:text-red-400 text-sm px-2 py-1';
+                        removeBtn.textContent = 'Odstrani';
+                        removeBtn.addEventListener('click', () => {
+                            participants = participants.filter(item => item.id !== p.id);
+                            exclusions = exclusions.filter(ex => ex.giverId !== p.id && ex.receiverId !== p.id);
+                            resultsCard.classList.add('hidden');
+                            renderUI();
+                        });
+
+                        row.appendChild(info);
+                        row.appendChild(removeBtn);
+                        participantsList.appendChild(row);
+                    });
+                }
+
+                drawBtn.disabled = participants.length < 3;
+
+                if (participants.length >= 3) {
+                    exclusionsCard.classList.remove('hidden');
+                    exclGiver.innerHTML = '';
+                    exclReceiver.innerHTML = '';
+                    participants.forEach(p => {
+                        const opt1 = document.createElement('option');
+                        opt1.value = p.id;
+                        opt1.textContent = p.name;
+                        exclGiver.appendChild(opt1);
+
+                        const opt2 = document.createElement('option');
+                        opt2.value = p.id;
+                        opt2.textContent = p.name;
+                        exclReceiver.appendChild(opt2);
+                    });
+                    if (participants.length > 1) exclReceiver.selectedIndex = 1;
+                    renderExclusions();
+                } else {
+                    exclusionsCard.classList.add('hidden');
+                }
+            }
+
+            function runDraw() {
+                const n = participants.length;
+                for (let attempt = 0; attempt < 2000; attempt++) {
+                    const receivers = [...participants];
+                    for (let i = n - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [receivers[i], receivers[j]] = [receivers[j], receivers[i]];
+                    }
+
+                    let valid = true;
+                    for (let i = 0; i < n; i++) {
+                        const giver = participants[i];
+                        const receiver = receivers[i];
+                        if (giver.id === receiver.id || exclusions.some(ex => ex.giverId === giver.id && ex.receiverId === receiver.id)) {
+                            valid = false;
+                            break;
+                        }
+                    }
+
+                    if (valid) {
+                        return participants.map((giver, i) => ({ giver, receiver: receivers[i] }));
+                    }
+                }
+                return null;
+            }
+
+            drawBtn.addEventListener('click', () => {
+                drawError.classList.add('hidden');
+                const pairs = runDraw();
+
+                if (!pairs) {
+                    drawError.textContent = 'Žreb s temi izjemami ni mogoč. Odstrani kakšno izjemo in poskusi znova.';
+                    drawError.classList.remove('hidden');
+                    return;
+                }
+
+                const baseUrl = getCleanBaseUrl();
+                linksContainer.innerHTML = '';
+
+                pairs.forEach(({ giver, receiver }) => {
+                    const payload = encodePayload({
+                        g: giver.name,
+                        r: receiver.name,
+                        w: receiver.wish || ''
+                    });
+                    const link = `${baseUrl}#gift=${payload}`;
+
+                    const item = document.createElement('div');
+                    item.className = 'bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+                    const label = document.createElement('div');
+                    label.className = 'font-semibold text-white';
+                    label.innerHTML = '🎁 Za: ';
+                    const nameHighlight = document.createElement('span');
+                    nameHighlight.className = 'text-amber-300';
+                    nameHighlight.textContent = giver.name;
+                    label.appendChild(nameHighlight);
+
+                    const actions = document.createElement('div');
+                    actions.className = 'flex items-center gap-2';
+
+                    const copyBtn = document.createElement('button');
+                    copyBtn.type = 'button';
+                    copyBtn.className = 'bg-slate-700 hover:bg-slate-600 text-white text-xs font-medium px-3 py-2 rounded-lg transition';
+                    copyBtn.textContent = '📋 Kopiraj povezavo';
+                    copyBtn.addEventListener('click', () => {
+                        navigator.clipboard.writeText(link).then(() => {
+                            copyBtn.textContent = '✅ Kopirano!';
+                            copyBtn.classList.replace('bg-slate-700', 'bg-emerald-700');
+                            setTimeout(() => {
+                                copyBtn.textContent = '📋 Kopiraj povezavo';
+                                copyBtn.classList.replace('bg-emerald-700', 'bg-slate-700');
+                            }, 2000);
+                        });
+                    });
+
+                    const waLink = document.createElement('a');
+                    waLink.href = `https://wa.me/?text=${encodeURIComponent('Živjo ' + giver.name + '! Tukaj je tvoja skrivna povezava za Skrivnega Božička 🎅🎁: ' + link)}`;
+                    waLink.target = '_blank';
+                    waLink.rel = 'noopener';
+                    waLink.className = 'bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-3 py-2 rounded-lg transition';
+                    waLink.textContent = 'WhatsApp';
+
+                    actions.appendChild(copyBtn);
+                    actions.appendChild(waLink);
+
+                    item.appendChild(label);
+                    item.appendChild(actions);
+                    linksContainer.appendChild(item);
+                });
+
+                resultsCard.classList.remove('hidden');
+                resultsCard.scrollIntoView({ behavior: 'smooth' });
+            });
+
+            document.getElementById('reset-draw-btn').addEventListener('click', () => {
+                resultsCard.classList.add('hidden');
+            });
+
+            window.addEventListener('hashchange', checkHash);
+            checkHash();
         });
-
-        function removeExclusion(index) {
-            exclusions.splice(index, 1);
-            renderExclusions();
-        }
-
-        
+    </script>
+</body>
+</html>
